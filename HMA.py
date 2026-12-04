@@ -1,50 +1,7 @@
 import customtkinter as ctk
-import requests
+from tkinter import filedialog
+from PIL import Image
 import os
-import shutil
-import uuid
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.staticfiles import StaticFiles
-
-app = FastAPI()
-
-UPLOAD_DIR = "static/uploads"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
-app.mount("/static", StaticFiles(directory= "static"), name="static")
-
-ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
-
-@app.post("/posts")
-async def create_post(
-    caption: str = Form(...),
-    image: UploadFile = File(...)
-):
-    if image.content_type not in ALLOWED_TYPES:
-        raise HTTPException(status_code=400, detail="Invalid image format")
-    ext = os.path.splittext(image.filename[1])
-    unique_filename = f"{uuid.uuid4()}{ext}"
-    file_path = os.path.join(UPLOAD_DIR, unique_filename)
-
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(UPLOAD_DIR, unique_filename)
-
-    image_url = f"/static/uploads/{unique_filename}"
-    return{
-        "caption": caption,
-        "image_url": image_url,
-        "status": "published"
-    }
-    
-url = "https://www.instagram.com/?hl=en"
-print("Current working directory:", os.getcwd())
-print("Files in this folder:", os.listdir())
-with open("photo.jpg", "rb") as img_file:
-    files = {"image":("photo.jpg", img_file, "image/jpeg")}
-    data = {"caption": "Hello world!"}
-
-    response = requests.post(url, data=data, files=files)
-    print(response.json())
-
 
 
 
@@ -52,74 +9,216 @@ with open("photo.jpg", "rb") as img_file:
 ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("green")
 
+UPLOAD_FOLDER = "static/uploads"
+ALLOWED_EXTINSIONS = {".png", ".jpg", ".jpeg", ".gif"}
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
 class SocialMediaApp(ctk.CTk):
     def __init__(self):
         super().__init__()
 
         self.title("HMASocial")
-        self.geometry("480x650")
+        self.geometry("480x750")
 
-        self.header = ctk.CTkFrame(self, height=50, corner_radius=0)
+        self.selected_image = None
+        self.image_references = []
+
+        self.header = ctk.CTkFrame(self)
         self.header.pack(fill="x")
+
         self.logo = ctk.CTkLabel(
-            self.header, text="HMASocial", font=("Roboto", 20, "bold")
+            self.header, 
+            text="HMASocial", 
+            font=("Roboto", 20, "bold")
         )
         self.logo.pack(side="left", padx=20, pady=10)
 
-        self.post_box = ctk.CTkFrame(self)
-        self.post_box.pack(fill="x", padx=15,pady=15)
+        self.post_box = ctk.CTkTextbox(
+            self.post_box,
+            height=90
+            )
+        self.post_input.pack(fill="x", padx=10, pady=10)
 
-        self.post_input = ctk.CTkFrame(self)
-        self.post_box.pack(fill="x", padx=15, pady=15)
+        self.image_btn = ctk.CTkButton(
+        self.post_box,
+        text="Choose Image",
+        command=self.select_image
+        )
 
-        self.post_input = ctk.CTkFrame(self)
-        self.post_box.pack(fill="x", padx=10, pady=(10, 5))
+        
+        self.image_btn.pack(anchor="w", padx=10, pady= 5)
         
 
-        self.post_btn = ctk.CTkButton(
-            self.post_box, text="Post", width=80, command=self.publish_post
+        self.image_label = ctk.CTkLabel(
+            self.post_box, 
+            text="No image selected", 
         )
-        self.post_btn.pack(anchor="e", padx=10, pady=(0,10))
+        self.image_label.pack(anchor="w", padx=10)
+        self.post_btn = CTkButton(
+            self.post_box,
+            text="Post",
+            width=80,
+            command=self.publish_post
+        )
 
-        self.feed = ctk.CTkScrollableFrame(self, label_text="Home Feed")
-        self.feed.pack(fill="both", expand=True, padx=15, pady=(0,15))
+        self.post_btn.pack(anchor="e", padx=10, pady=10)
+        self.feed = ctk.CTkScrollableFrame(
+            self,
+            label_text="Home Feed"
+        )
+        self.feed.pack(
+            fill="both",
+            expand=True,
+            padx=15,
+            pady=(0,15)
+        )
 
-        self.add_post_card("@MilkayShakes", "Looking for a artist for my illustration book idea.", 12)
-        self.add_post_card("@Sproket", "Looking for a writer to help create a script for a illistration book I'm making.", 34)
+        self.add_post_card(
+            "@MilkayShakes",
+             "Looking for a artist for my illustration book idea.", 
+             12
+             )
+        self.add_post_card(
+            "@Sproket",
+              "Looking for a writer to help create a script for a illistration book I'm making.", 
+              34
+              )
+    def select_image(self):
+
+        filepath = filledialog.askopenfilename(
+            title="Select an image",
+            filenames=[
+                ("Image files", "*.png *.jpg *.jpeg *.gif")
+            ]
+        )
+        if filepath:
+            extension = os.path.splittext(filepath)[1].lower()
+
+            if extension not in ALLOWED_EXTINSIONS:
+                self.image_label.configure(
+                    text="Unsupported image format"
+                )
+                return
+
+            self.selected_image = filepath
+
+            self.image_label.configure(
+                text=os.path.basename(filepath)
+            )
 
     def publish_post(self):
-        content = self.post_input.get("0.0", "end").strip()
-        if content and content != "Hello! Are you an artist or writer?":
-            self.add_post_card("@you", content, 0, top=True)
-            self.post_input.delete("0.0", "end")
+        content = self.post_input.get("1.0", "end").strip()
+        if not content and not self.selected_image:
+            return
 
-    def add_post_card(self, username, content, initial_likes, top=False):
+        image_path = None
+
+        if self.selected_image:
+            extension = os.path.splitext(
+                self.selected_image
+            )[1].lower()
+
+            image_path = os.path.join(
+                UPLOAD_FOLDER,
+                os.path.basename(self.selected_image)
+            )
+            if os.path.abspath(image_path) == os.path.abspath(self.selected_image):
+                import uuid
+                image_path = os.path.join(
+                    UPLOAD_FOLDER,
+                    uuid.uuid4().hex + extension
+                )
+                import shutil
+                shutil.copy2(self.selected_image, image_path)
+            self.add_post_card(
+                "@you",
+                content,
+                0,
+                image_path=image_path,
+                top=True
+            )
+
+            self.post_input.delete("1.0", "end")
+
+            self.selected_image = None
+
+            self.image_label.configure(
+                text="No image selected"
+            )
+
+    def add_post_card(self, username, content, initial_likes, image_path =None, top=False):
         card = ctk.CTkFrame(self.feed)
-        card.pack(fill="x", pady=6, padx=5)
+        if top:
+         card.pack(fill="x", pady=6, padx=5
+                   before=self.feed.winfo_children()[0]
+                   if self.feedwinfo_children() else None
+                   )
+        else:
+            card.pack(fill="x", pady=6, padx=5)
 
         user_lbl = ctk.CTkLabel(
-            card, text=username, font=("Roboto", 13, "bold"), text_color="#006E90"
+            card, text=username, font=("Roboto", 13, "bold"), text_color="#00A6D6"
         
         )
-        user_lbl.pack(anchor="w", padx=12, pady=(0,8))
+        user_lbl.pack(anchor="w", padx=12, pady=8)
+        if content:
+            content_lbl = ctk.CTkLabel(
+                card,
+                text=content,
+                wraplength=400,
+                justify="left"
+            )
+            content_lbl.pack(
+                anchor="w",
+                padx=12,
+                pady=8
+            )
+        if image_path and os.path.exists(image_path):
+
+            try:
+                original = Image.open(image_path)
+                original.thumbnail((400, 300))
+
+                photo = ctk.CTkImage(
+                    light_image=original,
+                    dark_image=original,
+                    size=original.size
+                )
+                self.image_references.append(photo)
+
+                image_display = ctk.CTkLabel(
+                    card,
+                    text=""
+                    image=photo 
+                )
+                image_display.pack(
+                    padx=12,
+                    pady=8
+                )
+            except Exception as error:
+                print("Image display error:", error)
+                 
+                
 
         likes = [initial_likes]
         def toggle_like():
             likes[0] += 1
-            like_btn.configure(text=f":heart: {likes[0]} ")
+            like_btn.configure(text=f"♥ {likes[0]} ")
 
         like_btn = ctk.CTkButton(
             card,
-            text=f":heart: {likes[0]}",
-            width=65,
-            height=26,
+            text=f"♥ {likes[0]}",
+            width=75,
+            height=28,
             fg_color="transparent",
             border_width=1,
             command=toggle_like,
         )
-        like_btn.pack(anchor="w", padx=12, pady=(0,10))
+        like_btn.pack(anchor="w", padx=12, pady=(5,10))
 
 if __name__ == "__main__":
     app = SocialMediaApp()
     app.mainloop()
+    
     
