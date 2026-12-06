@@ -2,6 +2,8 @@ import customtkinter as ctk
 from tkinter import filedialog
 from PIL import Image
 import os
+import shutil
+import uuid
 
 
 
@@ -34,7 +36,10 @@ class SocialMediaApp(ctk.CTk):
         )
         self.logo.pack(side="left", padx=20, pady=10)
 
-        self.post_box = ctk.CTkTextbox(
+        self.post_box = ctk.CTkFrame(self)
+        self.post_box.pack(fill="x", padx=15, pady=15)
+
+        self.post_input = ctk.CTkTextbox(
             self.post_box,
             height=90
             )
@@ -55,7 +60,7 @@ class SocialMediaApp(ctk.CTk):
             text="No image selected", 
         )
         self.image_label.pack(anchor="w", padx=10)
-        self.post_btn = CTkButton(
+        self.post_btn = ctk.CTkButton(
             self.post_box,
             text="Post",
             width=80,
@@ -84,9 +89,10 @@ class SocialMediaApp(ctk.CTk):
               "Looking for a writer to help create a script for a illistration book I'm making.", 
               34
               )
+    
     def select_image(self):
 
-        filepath = filledialog.askopenfilename(
+        filepath = filedialog.askopenfilename(
             title="Select an image",
             filenames=[
                 ("Image files", "*.png *.jpg *.jpeg *.gif")
@@ -119,18 +125,21 @@ class SocialMediaApp(ctk.CTk):
                 self.selected_image
             )[1].lower()
 
+            filename = uuid.uuid4().hex+extension
+
             image_path = os.path.join(
                 UPLOAD_FOLDER,
-                os.path.basename(self.selected_image)
+                filename
             )
-            if os.path.abspath(image_path) == os.path.abspath(self.selected_image):
-                import uuid
-                image_path = os.path.join(
-                    UPLOAD_FOLDER,
-                    uuid.uuid4().hex + extension
+            try:
+                shutil.copy2(
+                    self.selected_image,
+                    image_path
                 )
-                import shutil
-                shutil.copy2(self.selected_image, image_path)
+            except OSError as error:
+                print("Upload error:", error)
+                return
+            
             self.add_post_card(
                 "@you",
                 content,
@@ -149,10 +158,10 @@ class SocialMediaApp(ctk.CTk):
 
     def add_post_card(self, username, content, initial_likes, image_path =None, top=False):
         card = ctk.CTkFrame(self.feed)
-        if top:
-         card.pack(fill="x", pady=6, padx=5
+        if top and self.feed.winfo_children():
+         card.pack(fill="x", pady=6, padx=5,
                    before=self.feed.winfo_children()[0]
-                   if self.feedwinfo_children() else None
+                   
                    )
         else:
             card.pack(fill="x", pady=6, padx=5)
@@ -177,19 +186,20 @@ class SocialMediaApp(ctk.CTk):
         if image_path and os.path.exists(image_path):
 
             try:
-                original = Image.open(image_path)
-                original.thumbnail((400, 300))
+                with Image.open(image_path) as original:
+                    original.thumbnail((400, 300))
+                    display_image = original.copy()
 
                 photo = ctk.CTkImage(
-                    light_image=original,
-                    dark_image=original,
-                    size=original.size
+                    light_image=display_image,
+                    dark_image=display_image,
+                    size=display_image.size
                 )
                 self.image_references.append(photo)
 
                 image_display = ctk.CTkLabel(
                     card,
-                    text=""
+                    text="",
                     image=photo 
                 )
                 image_display.pack(
