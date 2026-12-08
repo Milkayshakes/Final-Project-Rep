@@ -4,6 +4,7 @@ from PIL import Image
 import os
 import shutil
 import uuid
+import random
 
 
 
@@ -22,8 +23,14 @@ class SocialMediaApp(ctk.CTk):
 
         self.title("HMASocial")
         self.geometry("480x750")
+        self.random_number = random.randrange(0,4)
+        self.images= ["C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\awsmaine_peachesDOG_0325-scaled-e1742240776863-1024x1024.jpg",
+                                                                  "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\Cat_November_2010-1a.jpg",
+                                                                    "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\homemade-cola-recipe-750x500.jpg",
+                                                                     "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\images (4).jpg",
+                                                                       "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\SC-The_Environmental_Benefits_of_your_Lawn-Article-465x310.jpg"]
 
-        self.selected_image = "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\Post.jpg"
+        self.selected_image = self.images[self.random_number]
         self.image_references = []
 
         self.header = ctk.CTkFrame(self)
@@ -109,7 +116,12 @@ class SocialMediaApp(ctk.CTk):
                 )
                 return
 
-            self.selected_image = "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\Post.jpg"
+            #self.selected_image = "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\Post.jpg"
+            self.selected_image = random.randrange(["C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\awsmaine_peachesDOG_0325-scaled-e1742240776863-1024x1024.jpg",
+                                                   "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\Cat_November_2010-1a.jpg",
+                                                     "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\homemade-cola-recipe-750x500.jpg",
+                                                      "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\images (4).jpg",
+                                                        "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\SC-The_Environmental_Benefits_of_your_Lawn-Article-465x310.jpg"])
 
             self.image_label.configure(
                 text=os.path.basename(filepath)
@@ -128,12 +140,13 @@ class SocialMediaApp(ctk.CTk):
             )[1].lower()
 
             filename = uuid.uuid4().hex+extension
-            #Filename = ["C:file1path", "C:file2path"]
-            #imageselected = randrange(Filename)
+
             image_path = os.path.join(
                 UPLOAD_FOLDER,
                 filename
             )
+
+           
             try:
                 shutil.copy2(
                     self.selected_image,
