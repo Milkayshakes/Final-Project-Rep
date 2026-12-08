@@ -23,7 +23,7 @@ class SocialMediaApp(ctk.CTk):
         self.title("HMASocial")
         self.geometry("480x750")
 
-        self.selected_image = None
+        self.selected_image = "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\Post.jpg"
         self.image_references = []
 
         self.header = ctk.CTkFrame(self)
@@ -65,7 +65,9 @@ class SocialMediaApp(ctk.CTk):
             text="Post",
             width=80,
             command=self.publish_post
+        
         )
+        
 
         self.post_btn.pack(anchor="e", padx=10, pady=10)
         self.feed = ctk.CTkScrollableFrame(
@@ -107,7 +109,7 @@ class SocialMediaApp(ctk.CTk):
                 )
                 return
 
-            self.selected_image = filepath
+            self.selected_image = "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\Post.jpg"
 
             self.image_label.configure(
                 text=os.path.basename(filepath)
@@ -115,8 +117,8 @@ class SocialMediaApp(ctk.CTk):
 
     def publish_post(self):
         content = self.post_input.get("1.0", "end").strip()
-        if not content and not self.selected_image:
-            return
+        #if not content and not self.selected_image:
+            #return
 
         image_path = None
 
@@ -126,7 +128,8 @@ class SocialMediaApp(ctk.CTk):
             )[1].lower()
 
             filename = uuid.uuid4().hex+extension
-
+            #Filename = ["C:file1path", "C:file2path"]
+            #imageselected = randrange(Filename)
             image_path = os.path.join(
                 UPLOAD_FOLDER,
                 filename
@@ -150,7 +153,7 @@ class SocialMediaApp(ctk.CTk):
 
             self.post_input.delete("1.0", "end")
 
-            self.selected_image = None
+            self.selected_image = "C:\\Users\\kayle\\Desktop\\PFDA\\Final-Project-Rep\\Post.jpg"
 
             self.image_label.configure(
                 text="No image selected"
